@@ -1,6 +1,6 @@
 ---
-description: Set up this repo end to end — one interview, then architect, CI/CD, testing, linting and security agents do the work.
-argument-hint: "[optional notes, e.g. 'Next.js shop with Postgres']"
+description: Set up or improve this repo — one interview, then an architect and backend, frontend, testing, linting, CI/CD and security specialists each review and work on their part.
+argument-hint: "[optional notes, e.g. 'Next.js shop with Postgres' or 'focus on backend and tests']"
 ---
 
 # Bootstrap this repository
@@ -10,13 +10,18 @@ work. Notes from the user (may be empty): $ARGUMENTS
 
 Specialists (agents of this plugin):
 
-| Agent | Owns |
+| Agent | Area |
 |---|---|
-| `repo-bootstrap:architect` | folder layout, app skeleton, config files of the framework, `README.md`, `.gitignore`, `.editorconfig`, `docs/architecture.md` |
-| `repo-bootstrap:linting` | linter, formatter, type-check config, git hooks, `docs/bootstrap/linting.md` |
-| `repo-bootstrap:testing` | unit + e2e test setup, example tests, coverage config, `docs/bootstrap/testing.md` |
-| `repo-bootstrap:ci-cd` | `.github/workflows/ci.yml`, deploy workflow/config, `docs/bootstrap/ci-cd.md` |
-| `repo-bootstrap:security` | `SECURITY.md`, `.github/dependabot.yml`, `.github/workflows/security.yml`, secret scanning, `.env.example`, `docs/bootstrap/security.md` |
+| `repo-bootstrap:architect` | structure, layering, framework config, ownership map, `README.md`, `docs/architecture.md` |
+| `repo-bootstrap:backend` | API routes/handlers, domain logic, data access, schema + migrations, auth, integrations |
+| `repo-bootstrap:frontend` | pages/routes UI, components, styling, state, forms, i18n, accessibility, client performance |
+| `repo-bootstrap:testing` | unit/integration/e2e setup, tests for the critical paths, coverage |
+| `repo-bootstrap:linting` | linter, formatter, type-check config, git hooks |
+| `repo-bootstrap:ci-cd` | CI workflows, deploy config, container files |
+| `repo-bootstrap:security` | dependency + secret scanning, static analysis, `SECURITY.md`, `.env.example`, security review |
+
+Backend and frontend only run when the project has that side. A library or CLI
+gets neither; an API gets backend only.
 
 Follow the phases in order. Do not skip the checks between them.
 
@@ -24,45 +29,58 @@ Follow the phases in order. Do not skip the checks between them.
 
 1. Confirm this is a git repo with a clean working tree. If it is not a git repo,
    offer to run `git init`. If the tree is dirty, stop and ask the user to commit
-   or stash first.
-2. Survey what exists: languages, package manager files, frameworks, existing
-   CI, linters, tests. An "empty" repo may still have a README or licence — keep them.
-3. Create and switch to a branch `bootstrap/setup` (never work on `main`).
+   or stash first — never stash or commit their work yourself.
+2. Survey what exists: languages, package manager, frameworks, folders, existing
+   CI, linters, tests, deploy files, README/CONTRIBUTING.
+3. Pick the **mode**:
+   - **new** — nothing but a README/licence/empty skeleton: build it.
+   - **existing** — real application code: review and improve it. Existing
+     choices win; specialists do not swap frameworks or tools unless the user
+     asked for that in the interview.
+4. Create and switch to a branch `bootstrap/setup` from the current branch
+   (never work on `main`/`master`/`develop` directly).
 
 ## Phase 1 — Interview (the ONLY time the user is asked)
 
-Load the `repo-bootstrap:stack-defaults` skill. Use the AskUserQuestion tool, at
-most 4 questions per call, two calls at most. Put the default from
-stack-defaults first, marked "(Recommended)". Skip any question the existing code
-or `$ARGUMENTS` already answers — state what you detected instead.
+Load the `repo-bootstrap:stack-defaults` skill. Use AskUserQuestion, at most 4
+questions per call, two calls at most. Put the recommended answer first, marked
+"(Recommended)". Skip anything the code or `$ARGUMENTS` already answers — state
+what you detected instead.
 
-Cover:
-1. What is being built (web app, API/service, library/CLI, full-stack app)
-2. Language + framework
-3. Package manager / build tool
-4. Database (none, PostgreSQL, other)
-5. Test stack (unit runner, e2e runner)
-6. CI provider
-7. Deploy target (none yet, Vercel, Docker/container, other)
-8. Strictness: "strict" (fail CI on lint warnings, coverage threshold) or "relaxed"
+**new mode** — cover: what is being built; language + framework; package
+manager; database; unit + e2e test stack; CI provider; deploy target;
+strictness (strict / relaxed).
 
-Then write `docs/bootstrap/decisions.md` from the template below, show the user a
-5-line summary, and commit it (`chore: bootstrap decisions`).
+**existing mode** — show the detected stack in one line, then cover:
+1. **Depth:** review only (reports, no code changes) / review + safe fixes
+   (Recommended) / review + refactors (bigger changes allowed, each in its own
+   commit)
+2. **Areas:** multi-select of the specialists that apply (all recommended)
+3. **Tool changes allowed?** keep every existing tool (Recommended) / allow
+   replacing outdated tools (e.g. ESLint legacy config → flat config, Jest → Vitest)
+4. **Priorities / pain points:** free text via "Other" (e.g. "checkout is slow",
+   "no tests at all")
+
+Write `docs/bootstrap/decisions.md` from the template below, show a 5-line
+summary, and commit it (`chore: bootstrap decisions`).
 
 ```markdown
 # Bootstrap decisions
+- Mode: new | existing      Depth: build | review | review+fixes | refactor
 - Kind: …
 - Language / framework: …
-- Package manager: …
-- Runtime version: …        # e.g. Node 22 LTS, Python 3.12
-- Database: …
+- Package manager: …        Runtime version: …
+- Database / ORM: …
 - Unit tests: …   E2E tests: …
 - CI: …   Deploy: …
-- Strictness: …
+- Strictness: …             Tool changes allowed: yes | no
+- Areas: architect, backend, frontend, testing, linting, ci-cd, security
+- Priorities: …
 
 ## Script contract
 Every agent uses exactly these command names (package.json scripts, Makefile
-targets or task-runner tasks, whichever the stack uses):
+targets or task-runner tasks, whichever the stack uses). In existing mode, map
+each name to the existing command if there is one and note the mapping.
 | name | does |
 |---|---|
 | dev | run locally |
@@ -75,54 +93,75 @@ targets or task-runner tasks, whichever the stack uses):
 | test:e2e | end-to-end tests (omit if none) |
 ```
 
-The script contract is what lets the agents work in parallel: CI calls these
-names, the others create them.
-
 ## Phase 2 — Architect (alone, first)
 
-Launch `repo-bootstrap:architect` in the foreground (no worktree). Pass it the
-path to `docs/bootstrap/decisions.md`. It builds the skeleton, makes `dev` and
-`build` work, and commits. When it returns, check `git log` shows its commit and
-that `build` passes. If not, send it back once with the error.
+Launch `repo-bootstrap:architect` in the foreground (no worktree), with the
+decisions file path. In **new** mode it builds the skeleton; in **existing**
+mode it reviews structure and applies structural fixes allowed by the depth.
+
+In both modes it writes the **ownership map** into `docs/bootstrap/decisions.md`:
+a table of path globs → agent, covering every tracked source folder, so no two
+agents own the same file. Example for a Next.js full-stack app:
+
+| Paths | Owner |
+|---|---|
+| `app/api/**`, `lib/server/**`, `prisma/**`, `middleware.ts`, `lib/auth.ts` | backend |
+| `app/**` (except `app/api/**`), `components/**`, `messages/**`, `public/**`, `*.css`, `tailwind.config.*` | frontend |
+| `**/*.test.*`, `e2e/**`, test configs | testing |
+| linter/formatter/hook configs | linting |
+| `.github/workflows/**` (except security), `Dockerfile`, `docker-compose.yml`, deploy config | ci-cd |
+| `SECURITY.md`, `.github/dependabot.yml`, `.github/workflows/security.yml`, `.env.example` | security |
+| dependency manifest + lockfile | orchestrator only |
+| everything else | architect |
+
+When it returns: check its commit exists and `build` passes. If not, send it back
+once with the error.
 
 ## Phase 3 — Specialists in parallel
 
-Launch these four in ONE message so they run concurrently, each with
-`isolation: "worktree"`:
-`repo-bootstrap:linting`, `repo-bootstrap:testing`, `repo-bootstrap:ci-cd`,
-`repo-bootstrap:security`.
+Launch every selected specialist except the architect in ONE message so they run
+concurrently, each with `isolation: "worktree"`.
 
 Give each the same brief:
-- the decisions file path and the script contract,
-- "Edit only the files you own (table in your instructions). Do NOT edit the
-  dependency manifest or lockfile (package.json, pyproject.toml, go.mod,
-  Cargo.toml …). Instead end your report with a `PACKAGE CHANGES` block listing
-  dependencies to add (dev or runtime, exact names) and scripts to add.",
-- "Commit your work on your worktree branch and report the branch name.",
+- the decisions file path (mode, depth, script contract, ownership map),
+- "Review your area first and write `docs/bootstrap/review-<your-name>.md`
+  (findings ranked high/medium/low, each with file:line and a fix). Then act
+  according to the depth.",
+- "Edit only files the ownership map gives you. For a problem in someone else's
+  files, put it in your review under `FOR OTHER AGENTS`.",
+- "Do NOT edit the dependency manifest or lockfile. End your report with a
+  `PACKAGE CHANGES` block (dependencies to add/remove/upgrade, scripts to add or
+  change).",
+- "Commit on your worktree branch, one commit per logical change, and report the
+  branch name.",
 - "Do not ask the user anything; if a choice is open, pick the stack-defaults
-  answer and note it under `ASSUMPTIONS`."
+  answer (new mode) or the existing convention (existing mode) and note it under
+  `ASSUMPTIONS`."
 
 ## Phase 4 — Merge and verify
 
 1. Merge each specialist branch into `bootstrap/setup` (`git merge --no-ff`).
    Ownership is disjoint, so conflicts should be rare; resolve any by keeping
    both sides' intent.
-2. Apply all `PACKAGE CHANGES` blocks yourself in one edit of the manifest, then
-   install (this regenerates the lockfile). Commit (`chore: bootstrap dependencies`).
-3. Run, in order: `format:check`, `lint`, `typecheck`, `test`, `build`
-   (and `test:e2e` only if it needs no external service).
-4. For each failure, send the error to the agent that owns that area
-   (SendMessage to it, or relaunch it on `bootstrap/setup` without a worktree).
+2. Apply all `PACKAGE CHANGES` yourself in one edit of the manifest, then install
+   (this updates the lockfile). Commit (`chore: bootstrap dependencies`).
+3. Run, in order: `format:check`, `lint`, `typecheck`, `test`, `build` (and
+   `test:e2e` only if it needs no external service, or the service starts locally,
+   e.g. via docker compose).
+4. Route each failure to the agent that owns the failing file (ownership map):
+   SendMessage to it, or relaunch it on `bootstrap/setup` without a worktree.
    At most 2 repair rounds per agent; after that, report the failure instead of
    looping.
+5. Collect every `FOR OTHER AGENTS` item. If the owner is a specialist and depth
+   allows fixes, run one more round for those items; otherwise list them.
 
 ## Phase 5 — Report
 
-Tell the user, briefly:
-- what each agent set up (one line each),
+Write `docs/bootstrap/summary.md` and tell the user, briefly:
+- per agent: what it changed (one line) and its top findings,
 - the check results (pass/fail per command, with the failing output if any),
-- every `ASSUMPTIONS` item the agents made,
-- what is left for them (secrets to add in the CI provider, deploy project to
-  connect, branch protection to turn on).
+- every `ASSUMPTIONS` item,
+- what is left for them: findings not fixed, secrets to add in CI, deploy setup,
+  repository settings (branch protection, secret scanning).
 
 Do not push or open a pull request unless the user asks.

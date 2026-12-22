@@ -1,15 +1,26 @@
 # repo-bootstrap
 
-A Claude Code plugin that turns a bare repo into a working project. You answer
-one short interview, then specialist agents set it up, several at once:
+A Claude Code plugin that turns a bare repo into a working project, or reviews
+and improves an existing one. You answer one short interview, then specialist
+agents each take their part of the codebase, several at once:
 
-| Agent | Sets up |
+| Agent | Area |
 |---|---|
-| **architect** (runs first) | folder layout, framework skeleton, `dev`/`build`, README, `docs/architecture.md` |
+| **architect** (runs first) | structure, framework config, README, `docs/architecture.md`, and the **ownership map** that splits the repo between the others |
+| **backend** | API routes, domain logic, data access, schema + migrations, auth, integrations |
+| **frontend** | pages, components, styling, forms, i18n, accessibility, client performance |
+| **testing** | unit/integration/e2e setup and tests for the critical paths |
 | **linting** | linter, formatter, type checking, git hooks |
-| **testing** | unit + e2e runners, example tests, coverage |
-| **ci-cd** | CI pipeline, deploy config |
-| **security** | Dependabot, audit, secret scanning, static analysis, `.env.example`, `SECURITY.md`, findings |
+| **ci-cd** | CI pipeline, deploy config, Dockerfile/compose |
+| **security** | Dependabot, audit, secret scanning, static analysis, `.env.example`, `SECURITY.md`, whole-repo security review |
+
+Two modes, picked automatically:
+
+- **new** — an empty repo: the agents build it.
+- **existing** — real code: each agent reviews its area, writes
+  `docs/bootstrap/review-<agent>.md`, then acts at the depth you choose
+  (review only / review + safe fixes / refactor). Existing tools are kept unless
+  you allow replacing them.
 
 ## Install
 

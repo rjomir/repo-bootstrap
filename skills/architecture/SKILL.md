@@ -52,6 +52,20 @@ tests/            # if the stack keeps tests apart
 - runtime version pin (`.nvmrc` / `engines` / `.python-version` / `go.mod` go line)
 - `README.md` and `docs/architecture.md`
 
+## Review checklist (existing mode; rank high / medium / low)
+- Folders match what is in them; no near-duplicate homes for the same thing
+  (`lib/` vs `utils/` vs `helpers/`).
+- Server-only code cannot leak into the client bundle; one clear boundary.
+- Dependencies point one way (UI → logic → data); no feature importing another
+  feature's internals.
+- One validated config module; no scattered `process.env` reads.
+- Dead code, unused dependencies, leftover template/demo files.
+- Generated files and build output not tracked in git; `.gitignore` complete.
+- Several apps in one repo: either a real workspace (`apps/*`, `packages/*`,
+  workspace-aware package manager, shared config) or separate repos — never
+  loose sibling folders with copied code.
+- README tells a new developer how to run it in under 5 minutes, and is true.
+
 ## docs/architecture.md template
 ```markdown
 # Architecture

@@ -1,7 +1,7 @@
 {
   "name": "repo-bootstrap",
-  "version": "0.1.0",
-  "description": "Turns a bare repo into a working project: interviews you once, then an architect plus CI/CD, testing, linting and security agents set it up in parallel.",
+  "version": "0.2.0",
+  "description": "Builds a new repo or reviews and improves an existing one: one interview, then architect, backend, frontend, testing, linting, CI/CD and security agents each work on their part in parallel.",
   "author": {
     "name": "Radu Jomir"
   },
