@@ -1,0 +1,11 @@
+{
+  "name": "repo-bootstrap",
+  "version": "0.1.0",
+  "description": "Turns a bare repo into a working project: interviews you once, then an architect plus CI/CD, testing, linting and security agents set it up in parallel.",
+  "author": {
+    "name": "Radu Jomir"
+  },
+  "repository": "https://github.com/rjomir/repo-bootstrap",
+  "license": "MIT",
+  "keywords": ["bootstrap", "scaffold", "ci", "testing", "linting", "security", "multi-agent"]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "repo-bootstrap",
+  "owner": {
+    "name": "Radu Jomir"
+  },
+  "metadata": {
+    "description": "Multi-agent repo bootstrap for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "repo-bootstrap",
+      "source": "./",
+      "description": "Interview once, then specialist agents set up architecture, CI/CD, testing, linting and security in parallel."
+    }
+  ]
+}
