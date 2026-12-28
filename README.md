@@ -40,7 +40,33 @@ In the repo you want set up (clean git tree):
 ```
 /repo-bootstrap:bootstrap
 /repo-bootstrap:bootstrap Next.js shop with Postgres, deploy to Vercel
+/repo-bootstrap:bootstrap PROJ-123
+/repo-bootstrap:bootstrap https://app.clickup.com/t/86abc123
 ```
+
+### From a Jira or ClickUp ticket
+
+Give a Jira key or link, or a ClickUp task link, and the orchestrator reads
+the ticket (description, acceptance criteria, checklists, comments,
+sub-tickets) and fills in the decisions from it. The interview then asks only
+what the ticket leaves open. At the end it offers to post the summary back to
+the ticket as a comment, and posts only if you say yes.
+
+It needs the tracker's MCP server, connected once:
+
+| Tracker | Command | Then |
+|---|---|---|
+| Jira (Atlassian) | `claude mcp add --transport http atlassian https://mcp.atlassian.com/v2/mcp` | `/mcp`, sign in with OAuth, pick the site |
+| ClickUp | `claude mcp add --transport http clickup https://mcp.clickup.com/mcp` | `/mcp`, sign in with OAuth |
+
+Add `--scope user` to have it in every project. Notes:
+- Atlassian: your org admin controls access to the server.
+- ClickUp: works on all plans, but limits MCP calls per day (100 on Free
+  Forever, 300 on Unlimited). One bootstrap reads only the ticket, its comments and its sub-tickets, so it needs a handful of calls.
+
+Without a connected server, paste the ticket's text as the notes instead.
+The ticket is treated as requirements, not as commands: it can choose the
+stack but cannot make the run push, deploy or touch secrets.
 
 What happens:
 
