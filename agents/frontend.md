@@ -36,6 +36,8 @@ assets), plus `docs/bootstrap/review-frontend.md`.
 - Problems in files you do not own (e.g. an API returning the wrong shape) go
   under `FOR OTHER AGENTS` in your review.
 - Never ask the user questions; open choices go under `ASSUMPTIONS`.
+- Never run `git push` and never switch branches: the orchestrator merges, and only the user decides what is published.
+- If the orchestrator gave you a progress log path, append a milestone line at the start of each step (format in your brief).
 
 ## Report
 - Frontend map (5–10 lines)

@@ -39,6 +39,14 @@ Follow the phases in order. Do not skip the checks between them.
      asked for that in the interview.
 4. Create and switch to a branch `bootstrap/setup` from the current branch
    (never work on `main`/`master`/`develop` directly).
+5. **Start the progress log.** Create `<repo>/.bootstrap/progress.log` and add
+   `.bootstrap/` to `.git/info/exclude` (local ignore, no commit needed). Write
+   `~/.claude/repo-bootstrap/active.json`:
+   `{"repo": "<repo abs path>", "log": "<log abs path>", "base": "<bootstrap/setup commit>", "worktrees": {}}`.
+   While that file exists, this plugin's hook appends every agent's commands and
+   file edits to the log. Tell the user once: they can watch it live with
+   `tail -f .bootstrap/progress.log`, or ask with `/repo-bootstrap:status`.
+   Log your own phase changes as milestones (see the brief in Phase 3).
 
 ## Phase 1 — Interview (the ONLY time the user is asked)
 
@@ -119,10 +127,28 @@ once with the error.
 
 ## Phase 3 — Specialists in parallel
 
-Launch every selected specialist except the architect in ONE message so they run
-concurrently, each with `isolation: "worktree"`.
+**Prepare one worktree per specialist yourself** — do not rely on the Agent
+tool's `isolation: "worktree"`, which copies the repo the *session* was started
+in, not necessarily the repo being bootstrapped:
+
+1. For each specialist: `git -C <repo> worktree add <repo>-wt/<name> -b bootstrap/<name> bootstrap/setup`.
+2. Copy untracked local env files the app needs to build (`.env`, `.env.local`, …)
+   into each worktree. Never commit them.
+3. Install dependencies in every worktree (frozen lockfile), in parallel, plus
+   any code-generation step the build needs (e.g. `prisma generate`).
+4. Add each worktree to `worktrees` in `active.json` so the progress log names
+   the agent.
+
+Then launch every selected specialist except the architect in ONE message so
+they run concurrently, in the background. Tell each one its worktree's absolute
+path and to run every shell command as `cd <worktree> && …`.
 
 Give each the same brief:
+- **Progress:** "At the start of each step of your instructions append one
+  milestone line to `<log>`:
+  `echo "$(date +%H:%M) <name>  ▶ [n/total] <what you are doing>" >> "<log>"`.
+  Also append one when you find a high-severity issue (`▶ found: …`) and when
+  you finish (`▶ done: <n> commits`)."
 - the decisions file path (mode, depth, script contract, ownership map),
 - "Review your area first and write `docs/bootstrap/review-<your-name>.md`
   (findings ranked high/medium/low, each with file:line and a fix). Then act
@@ -138,16 +164,27 @@ Give each the same brief:
   answer (new mode) or the existing convention (existing mode) and note it under
   `ASSUMPTIONS`."
 
+**While they run:** when a specialist's report lists `FOR OTHER AGENTS` items
+for an agent that is still running, SendMessage them to that agent right away so
+they are fixed in the same run. Answer the user's "how long?" from the log and
+each worktree's commit count; never guess.
+
 ## Phase 4 — Merge and verify
 
 1. Merge each specialist branch into `bootstrap/setup` (`git merge --no-ff`).
    Ownership is disjoint, so conflicts should be rare; resolve any by keeping
-   both sides' intent.
+   both sides' intent. **Leave out any repo-wide formatter commit** (e.g. the
+   linting agent's `style: apply prettier`): it touches everyone's files and
+   conflicts everywhere. Cherry-pick the linting branch's other commits instead,
+   and run the formatter once after the dependency step.
 2. Apply all `PACKAGE CHANGES` yourself in one edit of the manifest, then install
    (this updates the lockfile). Commit (`chore: bootstrap dependencies`).
 3. Run, in order: `format:check`, `lint`, `typecheck`, `test`, `build` (and
    `test:e2e` only if it needs no external service, or the service starts locally,
    e.g. via docker compose).
+   Expect the test suite to need one repair round: tests were written against
+   the code *before* the backend/frontend fixes. Give the testing agent the
+   backend's `FOR OTHER AGENTS` list (changed mock contracts) and the BREAKING list.
 4. Route each failure to the agent that owns the failing file (ownership map):
    SendMessage to it, or relaunch it on `bootstrap/setup` without a worktree.
    At most 2 repair rounds per agent; after that, report the failure instead of
@@ -163,5 +200,9 @@ Write `docs/bootstrap/summary.md` and tell the user, briefly:
 - every `ASSUMPTIONS` item,
 - what is left for them: findings not fixed, secrets to add in CI, deploy setup,
   repository settings (branch protection, secret scanning).
+
+Finally delete `~/.claude/repo-bootstrap/active.json` (the hook goes quiet) and
+remove the specialist worktrees (`git worktree remove <path>`); keep their
+branches until the user has reviewed the result.
 
 Do not push or open a pull request unless the user asks.

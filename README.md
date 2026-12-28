@@ -52,7 +52,7 @@ What happens:
    **script contract** (`dev`, `build`, `lint`, `format`, `format:check`,
    `typecheck`, `test`, `test:e2e`).
 3. **Architect** builds the skeleton.
-4. **Linting, testing, CI/CD and security run in parallel**, each in its own git
+4. **Backend, frontend, linting, testing, CI/CD and security run in parallel**, each in its own git
    worktree and owning its own files. None edits the dependency manifest; each
    returns the packages and scripts it needs.
 5. **Merge and verify** — the orchestrator merges the branches, installs all
@@ -62,6 +62,24 @@ What happens:
    still need to do (secrets, deploy connection, branch protection).
 
 Nothing is pushed unless you ask.
+
+### Watching progress
+
+While the specialists run, every step lands in `.bootstrap/progress.log` in the
+target repo (git-ignored locally):
+
+```
+14:02 backend      ▶ [3/7] webhook idempotency
+14:02 backend      · run yarn typecheck
+14:03 frontend     · edit app/parts/[slug]/page.tsx
+14:05 testing      ■ stopped
+```
+
+`▶` lines are milestones the agents write; `·` and `■` lines come from the
+plugin's hooks, so you see activity even between milestones. Follow it with
+`tail -f .bootstrap/progress.log`, or run `/repo-bootstrap:status` for a table per
+agent (state, current step, last action, commits so far). The hooks do nothing
+when no bootstrap run is active.
 
 ## Layout
 

@@ -35,6 +35,8 @@ plus `docs/bootstrap/linting.md` and `docs/bootstrap/review-linting.md`.
   own config change (formatting, import order) — and only in their own commit,
   `style: apply formatter`, so it is easy to review.
 - Never ask the user questions; open choices go under `ASSUMPTIONS`.
+- Never run `git push` and never switch branches: the orchestrator merges, and only the user decides what is published.
+- If the orchestrator gave you a progress log path, append a milestone line at the start of each step (format in your brief).
 
 ## Report
 - What you set up or changed (one line per tool); before/after error counts

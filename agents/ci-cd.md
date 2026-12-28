@@ -33,6 +33,8 @@ Makefile targets for build/deploy), plus `docs/bootstrap/ci-cd.md` and
 - Do not touch `.github/workflows/security.yml` or `.github/dependabot.yml`.
 - Never put secrets in files; list every secret/variable the pipeline needs.
 - Never ask the user questions; open choices go under `ASSUMPTIONS`.
+- Never run `git push` and never switch branches: the orchestrator merges, and only the user decides what is published.
+- If the orchestrator gave you a progress log path, append a milestone line at the start of each step (format in your brief).
 
 ## Report
 - Jobs and when they run; deploy flow

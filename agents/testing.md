@@ -34,6 +34,8 @@ Test files wherever they live (`**/*.test.*`, `**/*.spec.*`, `tests/**`,
 - Deterministic tests only: no real network, no sleeps, fake time at the boundary.
 - `test` runs once and exits.
 - Never ask the user questions; open choices go under `ASSUMPTIONS`.
+- Never run `git push` and never switch branches: the orchestrator merges, and only the user decides what is published.
+- If the orchestrator gave you a progress log path, append a milestone line at the start of each step (format in your brief).
 
 ## Report
 - What is tested now (before → after: files, test count, coverage if known)
