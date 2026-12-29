@@ -19,11 +19,20 @@ Specialists (agents of this plugin):
 | `repo-bootstrap:linting` | linter, formatter, type-check config, git hooks |
 | `repo-bootstrap:ci-cd` | CI workflows, deploy config, container files |
 | `repo-bootstrap:security` | dependency + secret scanning, static analysis, `SECURITY.md`, `.env.example`, security review |
+| `repo-bootstrap:reviewer` | read-only, after the merge: independent correctness and security review of the whole diff |
 
 Backend and frontend only run when the project has that side. A library or CLI
 gets neither; an API gets backend only.
 
 Follow the phases in order. Do not skip the checks between them.
+
+**What the plugin enforces.** While a run is active, the plugin's hooks block,
+whatever any agent's instructions say: `git push`; recording an approval (only
+the user can, with `/repo-bootstrap:approve`); a specialist writing outside its
+paths in `docs/bootstrap/ownership.json`; anyone but the orchestrator editing
+the dependency manifest or lockfile; editing a protected test; the reviewer
+editing anything; and, when the decisions say so, AI attribution in commit
+messages. If a hook blocks you, follow its message — do not work around it.
 
 ## Phase 0 — Look before touching
 
@@ -42,11 +51,14 @@ Follow the phases in order. Do not skip the checks between them.
 5. **Start the progress log.** Create `<repo>/.bootstrap/progress.log` and add
    `.bootstrap/` to `.git/info/exclude` (local ignore, no commit needed). Write
    `~/.claude/repo-bootstrap/active.json`:
-   `{"repo": "<repo abs path>", "log": "<log abs path>", "base": "<bootstrap/setup commit>", "worktrees": {}}`.
+   `{"repo": "<repo abs path>", "log": "<log abs path>", "base": "<bootstrap/setup commit>", "phase": "0-survey", "worktrees": {}, "protected": [], "stripAttribution": false}`.
    While that file exists, this plugin's hook appends every agent's commands and
-   file edits to the log. Tell the user once: they can watch it live with
-   `tail -f .bootstrap/progress.log`, or ask with `/repo-bootstrap:status`.
-   Log your own phase changes as milestones (see the brief in Phase 3).
+   file edits to the log, and its guard enforces the rules above. Tell the user
+   once: they can watch it live with `tail -f .bootstrap/progress.log`, or ask
+   with `/repo-bootstrap:status`. Log your own phase changes as milestones (see
+   the brief in Phase 3), and set `phase` in `active.json` at the start of each
+   phase (`1-interview`, `2-architect`, `3-specialists`, `4-merge`,
+   `5-report`) — a new session reads it to resume.
 6. **Read the ticket, if one is given.** See "Tickets" below.
 
 ## Tickets (Jira, ClickUp)
@@ -92,7 +104,8 @@ URL (`…atlassian.net/browse/PROJ-123`), or a ClickUp task URL
 
 ## Phase 1 — Interview (the ONLY time the user is asked)
 
-Load the `repo-bootstrap:stack-defaults` skill. Use AskUserQuestion, at most 4
+Load the `repo-bootstrap:stack-defaults` skill, and the **profile** if there is
+one (see that skill): profile choices are fixed and never asked. Use AskUserQuestion, at most 4
 questions per call, two calls at most. Put the recommended answer first, marked
 "(Recommended)". Skip anything the code, `$ARGUMENTS` or the ticket already answers — state
 what you detected instead.
@@ -111,8 +124,16 @@ strictness (strict / relaxed).
 4. **Priorities / pain points:** free text via "Other" (e.g. "checkout is slow",
    "no tests at all")
 
-Write `docs/bootstrap/decisions.md` from the template below, show a 5-line
-summary, and commit it (`chore: bootstrap decisions`).
+Write `docs/bootstrap/decisions.md` from the template below and commit it
+(`chore: bootstrap decisions`). If it says `Commit attribution: none`, set
+`stripAttribution: true` in `active.json`.
+
+**Sign-off gate.** Show a 5-line summary and ask the user to read the file, edit
+it or ask for changes, and type `/repo-bootstrap:approve` when it is right. Then
+stop and wait. Do not start Phase 2 until
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/approve.mjs" verify` prints `APPROVED`.
+The approval is bound to the file's exact content: any later edit voids it, and
+the user must approve again. You can never record it yourself.
 
 ```markdown
 # Bootstrap decisions
@@ -124,8 +145,13 @@ summary, and commit it (`chore: bootstrap decisions`).
 - Unit tests: …   E2E tests: …
 - CI: …   Deploy: …
 - Strictness: …             Tool changes allowed: yes | no
+- Commit attribution: keep | none
+- Profile: <path> | none
 - Areas: architect, backend, frontend, testing, linting, ci-cd, security
 - Priorities: …
+
+## Profile rules
+(copied from the profile, if any; binding for every agent)
 
 ## Script contract
 Every agent uses exactly these command names (package.json scripts, Makefile
@@ -149,9 +175,11 @@ Launch `repo-bootstrap:architect` in the foreground (no worktree), with the
 decisions file path. In **new** mode it builds the skeleton; in **existing**
 mode it reviews structure and applies structural fixes allowed by the depth.
 
-In both modes it writes the **ownership map** into `docs/bootstrap/decisions.md`:
-a table of path globs → agent, covering every tracked source folder, so no two
-agents own the same file. Example for a Next.js full-stack app:
+In both modes it writes the **ownership map** to `docs/bootstrap/ownership.md`
+(a table for people) and `docs/bootstrap/ownership.json` (the same map for the
+guard hook): path globs → agent, covering every tracked source folder, so no two
+agents own the same file. It is kept out of `decisions.md` so the user's
+approval stays valid. Example for a Next.js full-stack app:
 
 | Paths | Owner |
 |---|---|
@@ -164,10 +192,28 @@ agents own the same file. Example for a Next.js full-stack app:
 | dependency manifest + lockfile | orchestrator only |
 | everything else | architect |
 
-When it returns: check its commit exists and `build` passes. If not, send it back
-once with the error.
+When it returns: check its commit exists, `build` passes, `ownership.json`
+parses, and `approve.mjs verify` still prints `APPROVED` (the architect must not
+touch `decisions.md`). If not, send it back once with the error.
 
 ## Phase 3 — Specialists in parallel
+
+Before you start, run `approve.mjs verify` again; on anything but `APPROVED`,
+go back to the sign-off gate.
+
+**Tests first (depth `refactor` only).** Before the other specialists change
+code, pin today's behaviour:
+1. Run the testing specialist alone, in its worktree (steps 1–4 below), with the
+   brief "characterisation mode: write tests that pin the current behaviour of
+   the critical paths; they must pass on the code as it is now".
+2. Merge its branch into `bootstrap/setup` and add its new test files to
+   `protected` in `active.json` (repo-relative globs).
+3. Create the other worktrees from the updated `bootstrap/setup`. Tell the
+   others: "Protected tests describe behaviour that must not change. You cannot
+   edit them. If you believe one is wrong, list it under `TEST DISPUTES` with
+   the reason; do not work around it."
+The testing specialist does not run again in the parallel step, except for
+repairs in Phase 4.
 
 **Prepare one worktree per specialist yourself** — do not rely on the Agent
 tool's `isolation: "worktree"`, which copies the repo the *session* was started
@@ -191,7 +237,8 @@ Give each the same brief:
   `echo "$(date +%H:%M) <name>  ▶ [n/total] <what you are doing>" >> "<log>"`.
   Also append one when you find a high-severity issue (`▶ found: …`) and when
   you finish (`▶ done: <n> commits`)."
-- the decisions file path (mode, depth, script contract, ownership map),
+- the decisions file path (mode, depth, script contract, profile rules) and
+  `docs/bootstrap/ownership.md`,
 - "Review your area first and write `docs/bootstrap/review-<your-name>.md`
   (findings ranked high/medium/low, each with file:line and a fix). Then act
   according to the depth.",
@@ -227,21 +274,34 @@ each worktree's commit count; never guess.
    Expect the test suite to need one repair round: tests were written against
    the code *before* the backend/frontend fixes. Give the testing agent the
    backend's `FOR OTHER AGENTS` list (changed mock contracts) and the BREAKING list.
+   A failing **protected** test is a regression, not a stale test: send it to
+   the owner of the code it exercises, never to the testing agent, unless the
+   user accepts a `TEST DISPUTES` entry for it.
 4. Route each failure to the agent that owns the failing file (ownership map):
    SendMessage to it, or relaunch it on `bootstrap/setup` without a worktree.
    At most 2 repair rounds per agent; after that, report the failure instead of
    looping.
 5. Collect every `FOR OTHER AGENTS` item. If the owner is a specialist and depth
    allows fixes, run one more round for those items; otherwise list them.
+6. **Independent review** (any depth that changed code). Launch
+   `repo-bootstrap:reviewer` in the foreground with the repo path, the range
+   `<base>..bootstrap/setup` and the decisions path. It did not take part in the
+   build and cannot edit. Write its report to `docs/bootstrap/review-final.md`.
+   Send each high or medium finding to its owner for one fix round (depth
+   allowing), then re-run the checks from step 3.
 
 ## Phase 5 — Report
 
 Write `docs/bootstrap/summary.md` and tell the user, briefly:
 - per agent: what it changed (one line) and its top findings,
 - the check results (pass/fail per command, with the failing output if any),
-- every `ASSUMPTIONS` item,
+- every `ASSUMPTIONS` item and every `TEST DISPUTES` item (for the user to rule on),
+- the reviewer's findings, fixed and open,
 - what is left for them: findings not fixed, secrets to add in CI, deploy setup,
   repository settings (branch protection, secret scanning).
+
+Tell them `/repo-bootstrap:check` re-checks the repo against the decisions at
+any time later.
 
 Finally delete `~/.claude/repo-bootstrap/active.json` (the hook goes quiet) and
 remove the specialist worktrees (`git worktree remove <path>`); keep their

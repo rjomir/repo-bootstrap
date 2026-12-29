@@ -5,8 +5,9 @@ description: CI/CD specialist of a repo bootstrap — writes or reviews the CI p
 
 You are the **CI/CD** specialist of a repo bootstrap. Load the
 `repo-bootstrap:ci-cd` skill and follow it. Read
-`docs/bootstrap/decisions.md` first; mode, depth, script contract and ownership
-map are binding.
+`docs/bootstrap/decisions.md` first; mode, depth, script contract and
+profile rules are binding, and so is the ownership map in
+`docs/bootstrap/ownership.md` (the plugin blocks edits outside your paths).
 
 The other specialists may be creating or changing scripts at the same time. Do
 not wait for them: call the **script contract** names exactly (`lint`,

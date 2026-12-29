@@ -13,6 +13,7 @@ agents each take their part of the codebase, several at once:
 | **linting** | linter, formatter, type checking, git hooks |
 | **ci-cd** | CI pipeline, deploy config, Dockerfile/compose |
 | **security** | Dependabot, audit, secret scanning, static analysis, `.env.example`, `SECURITY.md`, whole-repo security review |
+| **reviewer** (runs last, read-only) | independent correctness and security review of the merged diff |
 
 Two modes, picked automatically:
 
@@ -74,20 +75,67 @@ What happens:
    `bootstrap/setup`.
 2. **Interview** — asks the stack questions once (framework, package manager,
    database, tests, CI, deploy, strictness), recommending defaults from
-   `skills/stack-defaults`. Writes `docs/bootstrap/decisions.md`, including a
+   `skills/stack-defaults` or your profile. Writes `docs/bootstrap/decisions.md`, including a
    **script contract** (`dev`, `build`, `lint`, `format`, `format:check`,
    `typecheck`, `test`, `test:e2e`).
-3. **Architect** builds the skeleton.
-4. **Backend, frontend, linting, testing, CI/CD and security run in parallel**, each in its own git
+3. **Sign-off** — you read the decisions and type `/repo-bootstrap:approve`.
+   Nothing is built before that.
+4. **Architect** builds the skeleton and the ownership map
+   (`docs/bootstrap/ownership.md` + `.json`).
+5. **Backend, frontend, linting, testing, CI/CD and security run in parallel**, each in its own git
    worktree and owning its own files. None edits the dependency manifest; each
-   returns the packages and scripts it needs.
-5. **Merge and verify** — the orchestrator merges the branches, installs all
+   returns the packages and scripts it needs. At depth *refactor*, the testing
+   agent first pins today's behaviour in protected tests that the others cannot edit.
+6. **Merge and verify** — the orchestrator merges the branches, installs all
    packages once, runs every script, and sends failures back to the agent that
-   owns them (max 2 rounds).
-6. **Report** — what was set up, check results, assumptions made, and what you
-   still need to do (secrets, deploy connection, branch protection).
+   owns them (max 2 rounds). Then an independent, read-only **reviewer** reads
+   the whole diff, and its high/medium findings get one fix round.
+7. **Report** — what was set up, check results, assumptions and test disputes,
+   the reviewer's findings, and what you still need to do (secrets, deploy
+   connection, branch protection).
 
-Nothing is pushed unless you ask.
+Nothing is pushed while a run is active.
+
+### Sign-off
+
+`/repo-bootstrap:approve` records a fingerprint (sha256) of `decisions.md` and
+your git identity in `.bootstrap/approval.json`. Only a command you type can
+record it: the command runs the script before Claude sees anything, and the
+guard hook blocks Claude from running it or writing the file. Editing
+`decisions.md` afterwards voids the approval, and the orchestrator stops until
+you approve again.
+
+### What the hooks enforce
+
+While a run is active, whatever any agent's instructions say:
+
+- no `git push`;
+- approvals only through `/repo-bootstrap:approve`;
+- each specialist writes only inside its paths in `ownership.json`; the
+  dependency manifest and lockfile are the orchestrator's;
+- protected tests can't be edited; an agent that disagrees with one reports it
+  under `TEST DISPUTES` for you to rule on;
+- the reviewer can't edit anything;
+- with `Commit attribution: none` in the decisions, commits carrying
+  `Co-Authored-By` / "Generated with" lines are refused.
+
+These are guard rails against agent mistakes, not a security boundary. A new
+session in a repo with an active run is told the phase it was in, so it can
+pick up from there.
+
+### Profiles
+
+Put your organisation's fixed choices and rules in `.bootstrap-profile.md`
+(per repo) or `~/.claude/repo-bootstrap/profile.md` (everywhere). Fixed choices
+are not asked in the interview; rules are copied into the decisions, bind every
+agent and are checked by `/repo-bootstrap:check`. A profile can't allow
+pushing, deploying or skipping the sign-off. Format: see
+`skills/stack-defaults`.
+
+### Later
+
+`/repo-bootstrap:check` re-checks the repo against its decisions at any time:
+script contract, chosen tools, profile rules, then every check script.
 
 ### Watching progress
 
@@ -111,11 +159,16 @@ when no bootstrap run is active.
 
 ```
 .claude-plugin/   plugin.json, marketplace.json
-commands/         bootstrap.md          — the orchestrator
-agents/           one file per specialist (role, owned files, report format)
+commands/         bootstrap.md — the orchestrator; approve.md, status.md, check.md
+agents/           one file per specialist (role, owned files, report format),
+                  plus the read-only reviewer
 skills/           the know-how: stack-defaults, architecture, linting,
                   testing, ci-cd, security
+hooks/            hooks.json — session start, guard, progress log
+scripts/          guard.mjs, approve.mjs, session-start.mjs, progress-hook.mjs, lib.mjs
 ```
+
+The scripts are plain Node (no dependencies) and need `node` on the `PATH`.
 
 The **skills** use the open Agent Skills format (`SKILL.md`), so the knowledge
 can be reused by other agent tools that read it, such as OpenAI Codex. The
@@ -125,6 +178,8 @@ agents and the command are Claude Code specific.
 
 - Change the defaults in `skills/stack-defaults/SKILL.md`.
 - Add a specialist: a new `agents/<name>.md` + `skills/<name>/SKILL.md`, an
-  ownership row in `commands/bootstrap.md`, and add it to the Phase 3 launch.
+  ownership row in `commands/bootstrap.md`, its name in `SPECIALISTS` in
+  `scripts/lib.mjs` (so the guard knows it), and add it to the Phase 3 launch.
+- Org standards without forking: write a profile (see above).
 - Bump `version` in `.claude-plugin/plugin.json` when you change anything, then
   `/plugin marketplace update repo-bootstrap` where it is installed.

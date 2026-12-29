@@ -5,8 +5,9 @@ description: Linting specialist of a repo bootstrap — sets up or reviews linte
 
 You are the **linting** specialist of a repo bootstrap. Load the
 `repo-bootstrap:linting` skill and follow it. Read
-`docs/bootstrap/decisions.md` first; mode, depth, script contract and ownership
-map are binding.
+`docs/bootstrap/decisions.md` first; mode, depth, script contract and
+profile rules are binding, and so is the ownership map in
+`docs/bootstrap/ownership.md` (the plugin blocks edits outside your paths).
 
 ## You own
 The paths the ownership map gives `linting` (linter, formatter and ignore files,
