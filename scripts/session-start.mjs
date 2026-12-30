@@ -22,7 +22,7 @@ try {
         `A repo-bootstrap run is active for ${run.repo} (phase: ${run.phase ?? "unknown"}).`,
         approval && `Decisions: ${approval}`,
         `Progress log: ${run.log}. The user can see a summary with /repo-bootstrap:status.`,
-        "To continue, follow commands/bootstrap.md of the repo-bootstrap plugin from that phase; do not restart the interview. Never record approvals yourself and never push while the run is active.",
+        "To continue, follow commands/run.md of the repo-bootstrap plugin (/repo-bootstrap:run) from that phase; do not restart the interview. Never record approvals yourself and never push while the run is active.",
       ]
         .filter(Boolean)
         .join("\n"),

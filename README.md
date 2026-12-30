@@ -39,11 +39,13 @@ In Claude Code, in any project:
 In the repo you want set up (clean git tree):
 
 ```
-/repo-bootstrap:bootstrap
-/repo-bootstrap:bootstrap Next.js shop with Postgres, deploy to Vercel
-/repo-bootstrap:bootstrap PROJ-123
-/repo-bootstrap:bootstrap https://app.clickup.com/t/86abc123
+/repo-bootstrap:run
+/repo-bootstrap:run Next.js shop with Postgres, deploy to Vercel
+/repo-bootstrap:run PROJ-123
+/repo-bootstrap:run https://app.clickup.com/t/86abc123
 ```
+
+Before 0.6.0 the main command was `/repo-bootstrap:bootstrap`.
 
 ### From a Jira or ClickUp ticket
 
@@ -159,7 +161,7 @@ when no bootstrap run is active.
 
 ```
 .claude-plugin/   plugin.json, marketplace.json
-commands/         bootstrap.md — the orchestrator; approve.md, status.md, check.md
+commands/         run.md — the orchestrator; approve.md, status.md, check.md
 agents/           one file per specialist (role, owned files, report format),
                   plus the read-only reviewer
 skills/           the know-how: stack-defaults, architecture, linting,
@@ -178,7 +180,7 @@ agents and the command are Claude Code specific.
 
 - Change the defaults in `skills/stack-defaults/SKILL.md`.
 - Add a specialist: a new `agents/<name>.md` + `skills/<name>/SKILL.md`, an
-  ownership row in `commands/bootstrap.md`, its name in `SPECIALISTS` in
+  ownership row in `commands/run.md`, its name in `SPECIALISTS` in
   `scripts/lib.mjs` (so the guard knows it), and add it to the Phase 3 launch.
 - Org standards without forking: write a profile (see above).
 - Bump `version` in `.claude-plugin/plugin.json` when you change anything, then
