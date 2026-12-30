@@ -163,6 +163,22 @@ pushing, deploying or skipping the sign-off. Format: see
 `/repo-bootstrap:check` re-checks the repo against its decisions at any time:
 script contract, chosen tools, profile rules, then every check script.
 
+`/repo-bootstrap:cleanup` finds what a repo no longer needs, bootstrapped or
+not: unused code, files nothing refers to, one-off scripts, outdated docs, build
+leftovers, merged branches, old stashes. A separate read-only **cleanup** agent
+looks and proves each item; you get a list (safe to delete / your call / keep)
+and only what you approve is deleted. Secrets, local databases, unmerged work
+and stashes are never in the safe group. Narrow it with a scope:
+
+```
+/repo-bootstrap:cleanup
+/repo-bootstrap:cleanup branches
+/repo-bootstrap:cleanup docs
+```
+
+It does not start while a bootstrap run is active in that repo, and it never
+commits (unless you ask) or pushes.
+
 ### Watching progress
 
 While the specialists run, every step lands in `.bootstrap/progress.log` in the
@@ -185,9 +201,10 @@ when no bootstrap run is active.
 
 ```
 .claude-plugin/   plugin.json, marketplace.json
-commands/         run.md — the orchestrator; approve.md, status.md, check.md
+commands/         run.md — the orchestrator; approve.md, status.md, check.md,
+                  cleanup.md
 agents/           one file per specialist (role, owned files, report format),
-                  plus the read-only reviewer
+                  plus the read-only reviewer and cleanup agents
 skills/           the know-how: stack-defaults, architecture, linting,
                   testing, ci-cd, security
 hooks/            hooks.json — session start, guard, progress log
