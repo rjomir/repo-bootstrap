@@ -36,6 +36,7 @@ registry (`npm view <pkg> version`, `pip index versions <pkg>` …).
 | Full-stack web app | React Router (framework mode) + Vite | Next.js (App Router), Nuxt |
 | API service | Hono on Node | Fastify, NestJS |
 | Library / CLI | TypeScript + tsup | unbuild |
+| Claude artifact | Plain HTML, CSS and JS in `artifact/`, no build step; follow the artifact server's `guide` | A bundler only if the page truly needs one |
 | Language settings | TypeScript `strict: true` | — |
 | Database | PostgreSQL + Drizzle ORM | Prisma |
 | Unit tests | Vitest | Jest |

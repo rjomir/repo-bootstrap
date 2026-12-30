@@ -28,9 +28,17 @@ assets), plus `docs/bootstrap/review-frontend.md`.
      form handling, move data fetching to the server), one commit per change.
    - **build** (new mode) — create the layout, home page, a not-found and an
      error page, and one example feature page wired to the backend.
-4. Do not redesign: no visual changes beyond fixing obvious bugs unless the
+4. **Claude artifact** (kind in the decisions): build the page in `artifact/`.
+   Before writing, call the Claude artifacts server's `guide` with topics
+   `pages` and `design` (and `diagrams` if the page draws one) and follow
+   them; call `describe_capabilities` if the page uses connectors, uploads,
+   Claude or stored data. Keep it to the files the page needs; data the reader
+   supplies is rendered as text, never as HTML. You never publish: the
+   orchestrator does, after the checks and the sign-off.
+5. Do not redesign: no visual changes beyond fixing obvious bugs unless the
    depth is refactor and the priorities ask for it.
-5. Run `typecheck` and `build` before each commit.
+6. Run `typecheck` and `build` before each commit (for an artifact, the
+   contract's `format:check` and `test:e2e`, and `build` if it has one).
 
 ## Rules
 - Do NOT edit the dependency manifest or lockfile; use `PACKAGE CHANGES`.

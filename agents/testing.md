@@ -32,6 +32,12 @@ Test files wherever they live (`**/*.test.*`, `**/*.spec.*`, `tests/**`,
      codes, stored data), not internals a refactor may move. These become
      protected: the other agents cannot edit them, so make each one assert
      something a user or caller would notice.
+   - **Claude artifact** (kind in the decisions) — one Playwright suite that
+     serves `artifact/` with a local static server and checks: the page
+     loads without console errors, its main interactions work, it reads
+     well on a phone-sized viewport, and basic accessibility (labels,
+     headings, contrast via axe if available). Never test against the
+     published artifact on claude.ai.
 3. Tests must pass against the current code. If a test reveals a real bug, mark
    it `skip`/`fixme` with a comment and report it under `BUGS FOUND` for the
    owner — do not change application code.

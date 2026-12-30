@@ -47,6 +47,30 @@ In the repo you want set up (clean git tree):
 
 Before 0.6.0 the main command was `/repo-bootstrap:bootstrap`.
 
+### A Claude artifact instead of an app
+
+If the notes or the ticket ask for a Claude artifact (a page, dashboard, tool
+or form to open and share on claude.ai), the run builds that instead of a
+deployable app:
+
+```
+/repo-bootstrap:run a Claude artifact: weekly sales dashboard from a CSV upload
+```
+
+- The interview asks what the page does, where its data comes from, who opens
+  it, and whether to update an existing artifact.
+- The page lives in `artifact/` in the repo; frontend builds it, testing checks
+  it in a browser, security and the reviewer check it. No backend, CI or deploy.
+- After the checks and your sign-off, it is published through the Claude
+  artifacts connector, **private to you**, and the link goes in the summary.
+  `docs/bootstrap/artifact.json` remembers it, so the next run updates the same
+  artifact.
+- Sharing it, with your team or publicly, stays your choice in claude.ai.
+
+Needs the Claude artifacts connector in Claude Code (signed in with your
+Claude account); without it the page is built and tested, and you publish it
+later.
+
 ### From a Jira or ClickUp ticket
 
 Give a Jira key or link, or a ClickUp task link, and the orchestrator reads
