@@ -15,8 +15,8 @@ A profile overrides this table. Look for one, first match wins:
 It is free Markdown with two parts:
 
 - **Choices** — fixed answers (e.g. "CI: GitLab CI", "Deploy: container on
-  Kubernetes", "Python: FastAPI + SQLAlchemy + Alembic", "Commit attribution:
-  none"). They are not asked in the interview; show them in one line instead.
+  Kubernetes", "Python: FastAPI + SQLAlchemy + Alembic"). AI attribution is
+  never used, whatever a profile says: runs act for the user. They are not asked in the interview; show them in one line instead.
 - **Rules** — standards every agent follows (branch naming, required files,
   CODEOWNERS layout, commit message rules, forbidden tools). Copy them into
   `## Profile rules` of `decisions.md`; `/repo-bootstrap:check` verifies them.

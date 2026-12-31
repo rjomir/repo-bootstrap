@@ -15,6 +15,10 @@ import {
   toPosix,
 } from "./lib.mjs";
 
+// Lines that credit an AI as author: trailers, "Generated with" footers, the
+// robot mark. Plain mentions of a product (e.g. "Claude artifact") pass.
+const AI_CREDIT = /co-authored-by:?\s*[^\n]*(claude|anthropic|openai|chatgpt|gpt-|copilot|gemini|\bai\b|noreply@anthropic)|generated (with|by) [^\n]*(claude|ai\b|chatgpt|copilot|gemini)|🤖\s*generated|written by (claude|an ai|ai\b)|\bai[- ](generated|assisted|written)\b/i;
+
 function block(message) {
   console.error(`Blocked by repo-bootstrap: ${message}`);
   process.exit(2);
@@ -43,8 +47,12 @@ if (tool === "Bash" || tool === "PowerShell") {
   if (/\bgit\b[^|;&\n]*\bpush\b/.test(command)) {
     block("nothing is pushed while a bootstrap run is active. The user pushes after reviewing the result; the run ends when active.json is deleted in Phase 5.");
   }
-  if (run.stripAttribution && /\bgit\b[^|;&\n]*\bcommit\b/.test(command) && /co-authored-by|generated with|🤖/i.test(command)) {
-    block("the decisions say commits carry no AI attribution. Commit again without Co-Authored-By or 'Generated with' lines.");
+  const writesHistory = /\bgit\b[^|;&\n]*\b(commit|merge|tag|notes)\b/.test(command) || /\bgh\s+(pr|release|issue)\b/.test(command);
+  if (writesHistory && (AI_CREDIT.test(command) || /🤖/.test(command))) {
+    block("the run acts for the user: commit messages and PR text never credit Claude or another AI. Remove the Co-Authored-By / 'Generated with' / 🤖 lines and describe the change as the user would.");
+  }
+  if (/\bgit\b[^|;&\n]*\bconfig\b[^|;&\n]*\buser\.(name|email)\b/.test(command) || /\bgit\b[^|;&\n]*\s-c\s+user\.(name|email)=/.test(command) || /\bgit\b[^|;&\n]*\bcommit\b[^|;&\n]*--author\b/.test(command) || /\bGIT_(AUTHOR|COMMITTER)_(NAME|EMAIL)\s*=/.test(command)) {
+    block("commits use the user's own git identity. Do not change user.name/user.email or pass --author.");
   }
   if (agent && /active\.json/.test(command) && /(>|\btee\b|\bmv\b|\brm\b|\bcp\b|sed\s+-i)/.test(command)) {
     block("only the orchestrator changes the run marker.");
@@ -54,6 +62,13 @@ if (tool === "Bash" || tool === "PowerShell") {
 
 const file = String(ti.file_path ?? ti.notebook_path ?? "");
 if (!file) process.exit(0);
+
+const written = [ti.content, ti.new_string, ti.new_source, ...(Array.isArray(ti.edits) ? ti.edits.map((e) => e?.new_string) : [])]
+  .filter((t) => typeof t === "string")
+  .join("\n");
+if (written && AI_CREDIT.test(written) && locate(run, file)) {
+  block("the run acts for the user: files never credit Claude or another AI as author (no Co-Authored-By, 'Generated with', 🤖 or 'AI-generated' lines). Write it as the user would.");
+}
 
 if (inside(approvalPath(run), file) || file.endsWith(join(".bootstrap", "approval.json"))) {
   block("approvals are recorded only when the user types /repo-bootstrap:approve.");

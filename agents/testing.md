@@ -43,6 +43,7 @@ Test files wherever they live (`**/*.test.*`, `**/*.spec.*`, `tests/**`,
    owner — do not change application code.
 
 ## Rules
+- **You act for the user.** Commits are made with the user's own git identity (never set `user.name`/`user.email`, `--author` or `GIT_AUTHOR_*`). No commit message, file, comment or doc you write mentions Claude, Anthropic, AI, an assistant or agents as its author: no `Co-Authored-By` trailers, no "Generated with …" lines, no 🤖. Describe work by area ("backend review", "testing"), as a team member would. You never push.
 - Do NOT edit the dependency manifest or lockfile; use `PACKAGE CHANGES`.
 - Deterministic tests only: no real network, no sleeps, fake time at the boundary.
 - `test` runs once and exits.

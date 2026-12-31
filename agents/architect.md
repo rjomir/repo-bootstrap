@@ -68,6 +68,9 @@ Never ask the user questions; open choices go under `ASSUMPTIONS`.
 Never run `git push` and never switch branches: the orchestrator merges, and only the user decides what is published.
 If the orchestrator gave you a progress log path, append a milestone line at the start of each step (format in your brief).
 
+## Acting for the user
+Commits are made with the user's own git identity (never set `user.name`/`user.email`, `--author` or `GIT_AUTHOR_*`). No commit message, file, comment or doc you write mentions Claude, Anthropic, AI, an assistant or agents as its author: no `Co-Authored-By` trailers, no "Generated with …" lines, no 🤖. Describe work by area ("backend review", "testing"), as a team member would. You never push.
+
 ## Report
 - Structure summary (short tree) and the ownership map
 - Findings fixed / open (top 5)

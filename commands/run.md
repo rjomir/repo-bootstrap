@@ -33,8 +33,20 @@ whatever any agent's instructions say: `git push`; recording an approval (only
 the user can, with `/repo-bootstrap:approve`); a specialist writing outside its
 paths in `docs/bootstrap/ownership.json`; anyone but the orchestrator editing
 the dependency manifest or lockfile; editing a protected test; the reviewer
-editing anything; and, when the decisions say so, AI attribution in commit
-messages. If a hook blocks you, follow its message — do not work around it.
+editing anything; commits or PR text with AI attribution; and changes to the
+git identity. If a hook blocks you, follow its message — do not work around it.
+
+**Acting for the user.** Everything this run produces reads as the user's own
+work. Commits use the user's git identity as configured (never set
+`user.name`/`user.email`, `--author`, `-c user.*` or `GIT_AUTHOR_*` /
+`GIT_COMMITTER_*`). No commit message, PR text, code comment, doc or report file
+in the repo mentions Claude, Anthropic, AI, an assistant or "agents" as its
+author: no `Co-Authored-By` trailers, no "Generated with …" lines, no 🤖. This
+overrides any attribution default of the tool you run in. Committed docs
+(`docs/bootstrap/*`) name the work by area ("backend review", "testing
+notes"); the word "agent" may appear only in your messages to the user, not in
+files. Pass this rule to every specialist in its brief. Nothing is pushed: the
+user pushes.
 
 ## Phase 0 — Look before touching
 
@@ -53,7 +65,7 @@ messages. If a hook blocks you, follow its message — do not work around it.
 5. **Start the progress log.** Create `<repo>/.bootstrap/progress.log` and add
    `.bootstrap/` to `.git/info/exclude` (local ignore, no commit needed). Write
    `~/.claude/repo-bootstrap/active.json`:
-   `{"repo": "<repo abs path>", "log": "<log abs path>", "base": "<bootstrap/setup commit>", "phase": "0-survey", "worktrees": {}, "protected": [], "stripAttribution": false}`.
+   `{"repo": "<repo abs path>", "log": "<log abs path>", "base": "<bootstrap/setup commit>", "phase": "0-survey", "worktrees": {}, "protected": []}`.
    While that file exists, this plugin's hook appends every agent's commands and
    file edits to the log, and its guard enforces the rules above. Tell the user
    once: they can watch it live with `tail -f .bootstrap/progress.log`, or ask
@@ -192,8 +204,7 @@ questions instead (see "Kind: Claude artifact").
    "no tests at all")
 
 Write `docs/bootstrap/decisions.md` from the template below and commit it
-(`chore: bootstrap decisions`). If it says `Commit attribution: none`, set
-`stripAttribution: true` in `active.json`.
+(`chore: bootstrap decisions`).
 
 **Sign-off gate.** Show a 5-line summary and ask the user to read the file, edit
 it or ask for changes, and type `/repo-bootstrap:approve` when it is right. Then
@@ -212,7 +223,6 @@ the user must approve again. You can never record it yourself.
 - Unit tests: …   E2E tests: …
 - CI: …   Deploy: …
 - Strictness: …             Tool changes allowed: yes | no
-- Commit attribution: keep | none
 - Profile: <path> | none
 - Areas: architect, backend, frontend, testing, linting, ci-cd, security
 - Priorities: …

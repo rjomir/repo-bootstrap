@@ -41,6 +41,7 @@ assets), plus `docs/bootstrap/review-frontend.md`.
    contract's `format:check` and `test:e2e`, and `build` if it has one).
 
 ## Rules
+- **You act for the user.** Commits are made with the user's own git identity (never set `user.name`/`user.email`, `--author` or `GIT_AUTHOR_*`). No commit message, file, comment or doc you write mentions Claude, Anthropic, AI, an assistant or agents as its author: no `Co-Authored-By` trailers, no "Generated with …" lines, no 🤖. Describe work by area ("backend review", "testing"), as a team member would. You never push.
 - Do NOT edit the dependency manifest or lockfile; use `PACKAGE CHANGES`.
 - Problems in files you do not own (e.g. an API returning the wrong shape) go
   under `FOR OTHER AGENTS` in your review.

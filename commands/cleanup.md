@@ -50,5 +50,7 @@ what you would delete. If there is nothing worth deleting, say so and stop.
   present). If something breaks because of a deletion, restore that item and
   say so.
 - Do not commit unless the user asks, and never push.
+- Act for the user: any commit uses their git identity, and nothing you write
+  (commit message, file, comment) credits Claude, AI or agents as its author.
 - Report: deleted, left for the user (with commands), kept, check results, and
   the hash of every force-deleted branch.

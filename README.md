@@ -142,8 +142,25 @@ While a run is active, whatever any agent's instructions say:
 - protected tests can't be edited; an agent that disagrees with one reports it
   under `TEST DISPUTES` for you to rule on;
 - the reviewer can't edit anything;
-- with `Commit attribution: none` in the decisions, commits carrying
-  `Co-Authored-By` / "Generated with" lines are refused.
+- commits and PR text that credit Claude or another AI (`Co-Authored-By`,
+  "Generated with …", 🤖, "Claude Code") are refused, and so are changes to
+  the git identity (`user.name`/`user.email`, `--author`);
+- files written with such attribution lines are refused too.
+
+### Acting for you
+
+Everything a run produces reads as your own work: commits carry your git
+identity, and no commit message, PR text, code comment or doc mentions Claude,
+AI or agents as the author. Docs name the work by area ("backend review").
+Nothing is pushed; you push after reviewing.
+
+Claude Code may add its own `Co-Authored-By` line to commits by default. The
+plugin's hook refuses those commits during a run, so agents commit without it.
+To turn it off everywhere, set this in `~/.claude/settings.json`:
+
+```json
+{ "attribution": { "commit": "", "pr": "" } }
+```
 
 These are guard rails against agent mistakes, not a security boundary. A new
 session in a repo with an active run is told the phase it was in, so it can
