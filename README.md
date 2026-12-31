@@ -1,5 +1,8 @@
 # repo-bootstrap
 
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Frjomir%2Frepo-bootstrap%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version)](CHANGELOG.md)
+[![Latest release](https://img.shields.io/github/v/release/rjomir/repo-bootstrap?label=release)](https://github.com/rjomir/repo-bootstrap/releases)
+
 A Claude Code plugin that turns a bare repo into a working project, or reviews
 and improves an existing one. You answer one short interview, then specialist
 agents each take their part of the codebase, several at once:
@@ -14,6 +17,7 @@ agents each take their part of the codebase, several at once:
 | **ci-cd** | CI pipeline, deploy config, Dockerfile/compose |
 | **security** | Dependabot, audit, secret scanning, static analysis, `.env.example`, `SECURITY.md`, whole-repo security review |
 | **reviewer** (runs last, read-only) | independent correctness and security review of the merged diff |
+| **cleanup** (on its own, read-only) | finds what a repo no longer needs, for `/repo-bootstrap:cleanup` |
 
 Two modes, picked automatically:
 
@@ -22,6 +26,34 @@ Two modes, picked automatically:
   `docs/bootstrap/review-<agent>.md`, then acts at the depth you choose
   (review only / review + safe fixes / refactor). Existing tools are kept unless
   you allow replacing them.
+
+## What's new
+
+<!-- whats-new:start -->
+<!-- Built from CHANGELOG.md by .github/scripts/docs-sync.mjs; edit the changelog, not this block. -->
+
+**0.9.1** (2026-12-31)
+
+- README and releases stay current by themselves: a CI check fails when the
+  README's "What's new" block, an agent, a command or this changelog falls
+  behind, and every new version gets a tag and a GitHub Release.
+- The agents table lists the read-only cleanup agent.
+
+**0.9.0** (2026-12-31)
+
+- Acting for you: every run's commits, PR text, files and docs read as your
+  own work. No AI author trailers, footers or robot marks, and no changes to
+  `user.name`/`user.email` or `--author`. The guard enforces it for commit,
+  merge, tag and `gh` commands and for files written in the repo.
+
+**0.8.0** (2026-12-30)
+
+- `/repo-bootstrap:cleanup` and a read-only cleanup agent: find unused code,
+  unreferenced files, one-off scripts, outdated docs, build leftovers, merged
+  branches and old stashes; delete only what you approve.
+
+All versions: [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/rjomir/repo-bootstrap/releases)
+<!-- whats-new:end -->
 
 ## Install
 
@@ -218,6 +250,8 @@ when no bootstrap run is active.
 
 ```
 .claude-plugin/   plugin.json, marketplace.json
+.github/          Docs and Release workflows; scripts/docs-sync.mjs builds the
+                  README's "What's new" from CHANGELOG.md
 commands/         run.md — the orchestrator; approve.md, status.md, check.md,
                   cleanup.md
 agents/           one file per specialist (role, owned files, report format),
@@ -241,5 +275,10 @@ agents and the command are Claude Code specific.
   ownership row in `commands/run.md`, its name in `SPECIALISTS` in
   `scripts/lib.mjs` (so the guard knows it), and add it to the Phase 3 launch.
 - Org standards without forking: write a profile (see above).
-- Bump `version` in `.claude-plugin/plugin.json` when you change anything, then
-  `/plugin marketplace update repo-bootstrap` where it is installed.
+- When you change anything: bump `version` in `.claude-plugin/plugin.json`, add
+  a `## <version> — <date>` entry at the top of `CHANGELOG.md`, and run
+  `node .github/scripts/docs-sync.mjs` to rebuild the README's "What's new".
+  The **Docs** workflow fails if one of these is missing, or if an agent or
+  command isn't in the README. Pushing the new version to `main` makes the
+  **Release** workflow tag it and publish a GitHub Release with its notes.
+  Then `/plugin marketplace update repo-bootstrap` where it is installed.

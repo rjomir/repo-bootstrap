@@ -1,0 +1,21 @@
+name: Docs
+
+# Fails when the README or the changelog fall behind the plugin: a version
+# without a changelog entry, a stale "What's new" block, or an agent or
+# command the README doesn't mention.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/scripts/docs-sync.mjs --check
